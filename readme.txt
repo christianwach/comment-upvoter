@@ -28,6 +28,10 @@ The Comment Upvoter plugin lets logged-in readers click an "upvote" button.
 
 == Changelog ==
 
+= 0.3 =
+
+* Code style updates.
+
 = 0.2 =
 
 * Code style updates.
