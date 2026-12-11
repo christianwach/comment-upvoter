@@ -1,16 +1,31 @@
 <?php
 /**
+ * Comment Upvoter
+ *
  * Plugin Name: Comment Upvoter
- * Plugin URI: https://github.com/christianwach/comment-upvoter
+ * Plugin URI:  https://github.com/christianwach/comment-upvoter
  * Description: Lets logged-in readers "like" a comment. Designed for use with CommentPress Core.
- * Version: 0.3a
- * Author: Christian Wach
- * Author URI: https://haystack.co.uk
+ * Version:     0.3a
+ * Author:      Christian Wach
+ * Author URI:  https://haystack.co.uk
  * Text Domain: comment-upvoter
  * Domain Path: /languages
+ *
  * Kudos to: http://pippinsplugins.com/featured-comments
  *
  * @package Comment_Upvoter
+ * @link    https://github.com/christianwach/comment-upvoter
+ * @license GPL v2 or later
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 2 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
  */
 
 // Exit if accessed directly.
@@ -18,8 +33,6 @@ defined( 'ABSPATH' ) || exit;
 
 // Define version. Bumping this refreshes CSS and JS.
 define( 'COMMENT_UPVOTER_VERSION', '0.3a' );
-
-
 
 /**
  * Comment Upvoter Class.
@@ -34,8 +47,7 @@ class Comment_Upvoter {
 	 * The class instance.
 	 *
 	 * @since 0.1
-	 * @access private
-	 * @var object $instance The class instance.
+	 * @var Comment_Upvoter
 	 */
 	private static $instance;
 
@@ -43,26 +55,15 @@ class Comment_Upvoter {
 	 * The name of the custom action.
 	 *
 	 * @since 0.1
-	 * @access private
-	 * @var str $action The action name.
+	 * @var string
 	 */
-	private static $action;
-
-	/**
-	 * The name of the identifying label.
-	 *
-	 * @since 0.1
-	 * @access private
-	 * @var str $label The name of the identifying label.
-	 */
-	private static $label;
+	private static $action = 'upvote';
 
 	/**
 	 * The AJAX nonce action.
 	 *
 	 * @since 0.2
-	 * @access private
-	 * @var str $nonce_action The AJAX nonce action.
+	 * @var string
 	 */
 	private static $nonce_action = 'upvoter_comment_nonce';
 
@@ -103,14 +104,8 @@ class Comment_Upvoter {
 	 */
 	private function initialise() {
 
-		// Define action.
-		self::$action = 'upvote';
-
-		// Define label.
-		self::$label = __( 'Like', 'comment-upvoter' );
-
 		// Use translation.
-		add_action( 'plugins_loaded', [ $this, 'enable_translation' ] );
+		add_action( 'init', [ $this, 'enable_translation' ] );
 
 		// Inject Javascript.
 		add_action( 'wp_enqueue_scripts', [ $this, 'print_scripts' ] );
@@ -173,7 +168,7 @@ class Comment_Upvoter {
 			'comment_upvoter',
 			'comment_upvoter',
 			[
-				'ajax_url' => admin_url( 'admin-ajax.php' ),
+				'ajax_url'   => admin_url( 'admin-ajax.php' ),
 				'ajax_nonce' => wp_create_nonce( self::$nonce_action ),
 			]
 		);
@@ -208,17 +203,16 @@ class Comment_Upvoter {
 		// Init return.
 		$data = [
 			'success' => false,
-			'count' => false,
+			'count'   => false,
 		];
 
 		// Since this is an AJAX request, check security.
 		$result = check_ajax_referer( self::$nonce_action, false, false );
-		if ( $result === false ) {
+		if ( false === $result ) {
 			wp_send_json( $data );
 		}
 
 		// Get "action". This should be "upvote".
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing
 		$action = isset( $_POST['is_upvote'] ) ? sanitize_text_field( wp_unslash( $_POST['is_upvote'] ) ) : '';
 
 		// Bail if no action.
@@ -227,12 +221,11 @@ class Comment_Upvoter {
 		}
 
 		// Bail if not ours.
-		if ( $action != self::$action ) {
+		if ( $action !== self::$action ) {
 			wp_send_json( $data );
 		}
 
 		// Try to get the comment ID.
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing
 		$comment_id = isset( $_POST['comment_id'] ) ? (int) sanitize_text_field( wp_unslash( $_POST['comment_id'] ) ) : false;
 		if ( empty( $comment_id ) ) {
 			wp_send_json( $data );
@@ -255,7 +248,7 @@ class Comment_Upvoter {
 
 		// Update data.
 		$data['success'] = true;
-		$data['count'] = $count;
+		$data['count']   = $count;
 
 		// That's all folks.
 		wp_send_json( $data );
@@ -286,12 +279,12 @@ class Comment_Upvoter {
 		$link = isset( $_SERVER['REQUEST_URI'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
 
 		// Add our link.
-		$html .= '<a href="' . $link . '" ' .
-			'class="comment_upvoter ' . self::$action . '" ' .
-			'data-do="' . self::$action . '" ' .
-			'data-comment_id="' . $comment_id . '" ' .
-			'title="' . self::$label . '">' .
-			self::$label . ' (<span class="upvotes">' . $count . '</span>)' .
+		$html .= '<a href="' . esc_url( $link ) . '" ' .
+			'class="comment_upvoter ' . esc_attr( self::$action ) . '" ' .
+			'data-do="' . esc_attr( self::$action ) . '" ' .
+			'data-comment_id="' . esc_attr( $comment_id ) . '" ' .
+			'title="' . esc_attr__( 'Like', 'comment-upvoter' ) . '">' .
+			esc_html__( 'Like', 'comment-upvoter' ) . ' (<span class="upvotes">' . $count . '</span>)' .
 		'</a>';
 
 		// Close.
@@ -319,7 +312,7 @@ class Comment_Upvoter {
 		$count = get_comment_meta( $comment_id, 'upvotes', true );
 
 		// Did we get one?
-		if ( $count === '' ) {
+		if ( empty( $count ) ) {
 			$count = 0;
 		}
 
@@ -331,11 +324,10 @@ class Comment_Upvoter {
 
 	}
 
-
 }
 
 /**
- * Instantiate plugin object.
+ * Instantiate and return the plugin object.
  *
  * @since 0.1
  *
